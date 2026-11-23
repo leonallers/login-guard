@@ -1,0 +1,14 @@
+###
+# curl -X POST http://localhost:8080/api/login-attempts
+#  -H "Content-Type: application/json"
+#  -d '{"ip":"192.168.1.10","username":"leon","timestamp":1732400000}'
+POST http://localhost:8080/api/login-attempts
+Content-Type: application/json
+
+{
+  "ip": "192.168.1.10",
+  "username": "leon",
+  "timestamp": 1732400000
+}
+
+###
