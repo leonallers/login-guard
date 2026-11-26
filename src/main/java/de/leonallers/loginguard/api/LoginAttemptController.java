@@ -21,9 +21,11 @@ public class LoginAttemptController {
 
     @PostMapping
     @ResponseStatus(code = HttpStatus.CREATED)
-    public void newLoginAttempt(@Valid @RequestBody LoginAttemptRequest loginAttemptRequest) {
-        loginAttemptService.registerAttempt(loginAttemptRequest.ip(), loginAttemptRequest.username(),
+    public LoginAttemptResponse newLoginAttempt(@Valid @RequestBody LoginAttemptRequest loginAttemptRequest) {
+        String ip = loginAttemptRequest.ip();
+        boolean blocked = loginAttemptService.registerAttempt(ip, loginAttemptRequest.username(),
                 loginAttemptRequest.success());
+        return new LoginAttemptResponse(ip, blocked);
     }
 
 }
