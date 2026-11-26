@@ -1,0 +1,10 @@
+CREATE TABLE login_attempt (
+    id bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+    ip varchar(45) NOT NULL,
+    username varchar(25) NOT NULL,
+    success boolean NOT NULL,
+    attempt_time timestamptz NOT NULL
+);
+
+CREATE INDEX attempts_per_window
+ON login_attempt(ip, success, attempt_time); -- index: =, range: >,<
