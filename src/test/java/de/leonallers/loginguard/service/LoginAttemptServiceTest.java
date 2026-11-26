@@ -1,0 +1,106 @@
+package de.leonallers.loginguard.service;
+
+import de.leonallers.loginguard.config.DetectionProperties;
+import de.leonallers.loginguard.persistence.LoginAttempt;
+import de.leonallers.loginguard.persistence.LoginAttemptRepository;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
+import org.mockito.ArgumentCaptor;
+import org.mockito.Mock;
+import org.mockito.junit.jupiter.MockitoExtension;
+
+import java.time.Clock;
+import java.time.Duration;
+import java.time.Instant;
+import java.time.ZoneOffset;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.verifyNoInteractions;
+import static org.mockito.Mockito.when;
+
+@ExtendWith(MockitoExtension.class)
+class LoginAttemptServiceTest {
+
+    private final Instant now = Instant.parse("2026-01-01T12:00:00Z");
+    @Mock
+    private LoginAttemptRepository loginAttemptRepository;
+    private LoginAttemptService service;
+    private DetectionProperties properties;
+
+    @BeforeEach
+    void setUp() {
+        Clock clock = Clock.fixed(now, ZoneOffset.UTC);
+        properties = new DetectionProperties(Duration.ofSeconds(60), 10);
+        service = new LoginAttemptService(loginAttemptRepository, properties, clock);
+    }
+
+    @Test
+    @DisplayName("IP below threshold won't be blocked")
+    void belowThreshold_returnsFalse() {
+        String ip = "192.168.1.10";
+        // Arrange
+        when(loginAttemptRepository.countByIpAndSuccessFalseAndAttemptTimeAfter(ip,
+                now.minus(properties.window()))).thenReturn(9L);
+        // Act
+        boolean blocked = service.registerAttempt(ip, "leon", false);
+        // Assert
+        assertThat(blocked).isFalse();
+    }
+
+    @Test
+    @DisplayName("IP at threshold should be blocked")
+    void atThreshold_returnsTrue() {
+        String ip = "1.1.1.1";
+        when(loginAttemptRepository.countByIpAndSuccessFalseAndAttemptTimeAfter(ip,
+                now.minus(properties.window()))).thenReturn(10L);
+
+        boolean blocked = service.registerAttempt(ip, "leon", false);
+
+        assertThat(blocked).isTrue();
+    }
+
+    //todo: ip validator in or exclude style of ip (only 1.1.1.1 or also 1111)
+    @ParameterizedTest
+    @ValueSource(strings = { "1.1.", "192.168.10.1.1", "", "1111", "ABC" })
+    @DisplayName("Throws XYZ exception for invalid ip")
+    void invalidIp_throwsException(String ip) {
+        assertThatThrownBy(() -> service.registerAttempt(ip, "leon", false)).isInstanceOf(
+                IllegalArgumentException.class);
+        verifyNoInteractions(loginAttemptRepository);
+    }
+
+    @Test
+    @DisplayName("Normalize shorted IPv6 address")
+    void ipv6ShortForm_isNormalizedBeforeCounting() {
+        String shortForm = "2001:db8::1";
+        String normalized = "2001:db8:0:0:0:0:0:1";
+
+        service.registerAttempt(shortForm, "leon", false);
+
+        verify(loginAttemptRepository).countByIpAndSuccessFalseAndAttemptTimeAfter(normalized,
+                now.minus(properties.window()));
+    }
+
+    @Test
+    @DisplayName("Saved entity contains the correct values")
+    void registerAttempt_savesCorrectEntity() {
+        ArgumentCaptor<LoginAttempt> captor = ArgumentCaptor.forClass(LoginAttempt.class);
+
+        service.registerAttempt("192.168.1.10", "leon", false);
+
+        verify(loginAttemptRepository).save(captor.capture());
+        LoginAttempt saved = captor.getValue();
+
+        assertThat(saved.getIp()).isEqualTo("192.168.1.10");
+        assertThat(saved.getUsername()).isEqualTo("leon");
+        assertThat(saved.isSuccess()).isFalse();
+        assertThat(saved.getAttemptTime()).isEqualTo(now);
+    }
+
+}

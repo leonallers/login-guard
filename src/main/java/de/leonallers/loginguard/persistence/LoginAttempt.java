@@ -46,7 +46,7 @@ public class LoginAttempt {
         return success;
     }
 
-    public Instant getAttempt_time() {
+    public Instant getAttemptTime() {
         return attemptTime;
     }
 
