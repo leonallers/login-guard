@@ -1,5 +1,6 @@
 package de.leonallers.loginguard.service;
 
+import de.leonallers.loginguard.api.LoginIncidentService;
 import de.leonallers.loginguard.config.DetectionProperties;
 import de.leonallers.loginguard.persistence.LoginAttempt;
 import de.leonallers.loginguard.persistence.LoginAttemptRepository;
@@ -13,12 +14,14 @@ import java.time.Instant;
 public class LoginAttemptService {
 
     private final LoginAttemptRepository loginAttemptRepository;
+    private final LoginIncidentService loginIncidentService;
     private final DetectionProperties detectionProperties;
     private final Clock clock;
 
-    public LoginAttemptService(LoginAttemptRepository loginAttemptRepository, DetectionProperties detectionProperties,
-            Clock clock) {
+    public LoginAttemptService(LoginAttemptRepository loginAttemptRepository, LoginIncidentService loginIncidentService,
+            DetectionProperties detectionProperties, Clock clock) {
         this.loginAttemptRepository = loginAttemptRepository;
+        this.loginIncidentService = loginIncidentService;
         this.detectionProperties = detectionProperties;
         this.clock = clock;
     }
@@ -30,7 +33,11 @@ public class LoginAttemptService {
         loginAttemptRepository.save(attempt);
         long attempts = loginAttemptRepository.countByIpAndSuccessFalseAndAttemptTimeAfter(ipAddress,
                 currentTime.minusSeconds(detectionProperties.window().toSeconds()));
-        return attempts >= detectionProperties.maxFailedAttempts();
+        boolean suspicious = attempts >= detectionProperties.maxFailedAttempts();
+        if (suspicious) {
+            loginIncidentService.recordSuspiciousAttempt(ipAddress, Math.toIntExact(attempts));
+        }
+        return suspicious;
     }
 
 }

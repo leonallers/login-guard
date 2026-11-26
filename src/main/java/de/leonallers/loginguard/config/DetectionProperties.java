@@ -12,5 +12,6 @@ import java.time.Duration;
 @ConfigurationProperties(prefix = "loginguard.detection")
 @Validated
 public record DetectionProperties(@NotNull @DurationMin(seconds = 1) @DurationMax(hours = 24) Duration window,
-                                  @NotNull @Positive int maxFailedAttempts) {
+                                  @NotNull @Positive int maxFailedAttempts,
+                                  @NotNull @DurationMin(seconds = 1) @DurationMax(hours = 24) Duration restTime) {
 }
