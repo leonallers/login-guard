@@ -1,5 +1,6 @@
 package de.leonallers.loginguard.service;
 
+import de.leonallers.loginguard.api.LoginIncidentService;
 import de.leonallers.loginguard.config.DetectionProperties;
 import de.leonallers.loginguard.persistence.LoginAttempt;
 import de.leonallers.loginguard.persistence.LoginAttemptRepository;
@@ -30,14 +31,16 @@ class LoginAttemptServiceTest {
     private final Instant now = Instant.parse("2026-01-01T12:00:00Z");
     @Mock
     private LoginAttemptRepository loginAttemptRepository;
+    @Mock
+    private LoginIncidentService loginIncidentService;
     private LoginAttemptService service;
     private DetectionProperties properties;
 
     @BeforeEach
     void setUp() {
         Clock clock = Clock.fixed(now, ZoneOffset.UTC);
-        properties = new DetectionProperties(Duration.ofSeconds(60), 10);
-        service = new LoginAttemptService(loginAttemptRepository, properties, clock);
+        properties = new DetectionProperties(Duration.ofSeconds(60), 10, Duration.ofHours(24));
+        service = new LoginAttemptService(loginAttemptRepository, loginIncidentService, properties, clock);
     }
 
     @Test
@@ -91,16 +94,44 @@ class LoginAttemptServiceTest {
     @DisplayName("Saved entity contains the correct values")
     void registerAttempt_savesCorrectEntity() {
         ArgumentCaptor<LoginAttempt> captor = ArgumentCaptor.forClass(LoginAttempt.class);
+        String ip = "192.168.1.10";
+        String username = "leon";
 
-        service.registerAttempt("192.168.1.10", "leon", false);
+        service.registerAttempt(ip, username, false);
 
         verify(loginAttemptRepository).save(captor.capture());
         LoginAttempt saved = captor.getValue();
 
-        assertThat(saved.getIp()).isEqualTo("192.168.1.10");
-        assertThat(saved.getUsername()).isEqualTo("leon");
+        assertThat(saved.getIp()).isEqualTo(ip);
+        assertThat(saved.getUsername()).isEqualTo(username);
         assertThat(saved.isSuccess()).isFalse();
         assertThat(saved.getAttemptTime()).isEqualTo(now);
+    }
+
+    @Test
+    @DisplayName("Records incident when threshold is reached")
+    void atThreshold_recordsSuspiciousAttempt() {
+        String ip = "192.168.10.1";
+
+        when(loginAttemptRepository.countByIpAndSuccessFalseAndAttemptTimeAfter(ip,
+                now.minus(properties.window()))).thenReturn(10L);
+
+        service.registerAttempt(ip, "leon", false);
+
+        verify(loginIncidentService).recordSuspiciousAttempt(ip, 10);
+    }
+
+    @Test
+    @DisplayName("Does not record incident below threshold")
+    void belowThreshold_doesNotRecordIncident() {
+        String ip = "192.168.1.10";
+
+        when(loginAttemptRepository.countByIpAndSuccessFalseAndAttemptTimeAfter(ip,
+                now.minus(properties.window()))).thenReturn(2L);
+
+        service.registerAttempt(ip, "leon", false);
+
+        verifyNoInteractions(loginIncidentService);
     }
 
 }
