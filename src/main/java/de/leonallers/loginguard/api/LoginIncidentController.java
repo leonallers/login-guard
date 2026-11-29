@@ -7,6 +7,9 @@ import org.springframework.web.bind.annotation.RestController;
 
 import java.util.List;
 
+/**
+ * Endpoint for listing detected login incidents.
+ */
 @RestController
 @RequestMapping("/api/login-incidents")
 public class LoginIncidentController {
@@ -17,6 +20,9 @@ public class LoginIncidentController {
         this.loginIncidentService = loginIncidentService;
     }
 
+    /**
+     * Returns all recorded incidents.
+     */
     @GetMapping
     public List<LoginIncidentResponse> getAllIncidents() {
         return loginIncidentService.getAllIncidents().stream().map(LoginIncidentResponse::from).toList();

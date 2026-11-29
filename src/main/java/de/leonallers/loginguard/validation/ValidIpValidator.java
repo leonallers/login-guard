@@ -7,6 +7,9 @@ import jakarta.validation.ConstraintValidatorContext;
 import java.net.Inet4Address;
 import java.net.InetAddress;
 
+/**
+ * Implementation of {@link ValidIp}.
+ */
 public class ValidIpValidator implements ConstraintValidator<ValidIp, String> {
 
     @Override

@@ -8,6 +8,12 @@ import jakarta.persistence.Table;
 
 import java.time.Instant;
 
+/**
+ * An ongoing or past brute-force attack from a single IP.
+ * <p>
+ * An incident starts when an IP first reaches the failed-attempt threshold and is updated with every further suspicious
+ * attempt. It can only be changed through {@link #recordFailedAttempt(Instant)}.
+ */
 @Entity
 @Table(name = "login_incident")
 public class LoginIncident {
@@ -50,6 +56,11 @@ public class LoginIncident {
         return lastAttempt;
     }
 
+    /**
+     * Records one more failed attempt for this incident.
+     *
+     * @param at the time of the failed attempt; becomes the new last attempt
+     */
     public void recordFailedAttempt(Instant at) {
         failedAttempts++;
         lastAttempt = at;

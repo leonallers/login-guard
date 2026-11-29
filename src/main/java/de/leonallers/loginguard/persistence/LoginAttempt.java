@@ -8,6 +8,13 @@ import jakarta.persistence.Table;
 
 import java.time.Instant;
 
+/**
+ * A single login attempt reported by a client application.
+ * <p>
+ * Attempts are never changed after they are stored. The IP is stored in normalized form and the attempt time is set
+ * server-side.
+ */
+
 @Entity
 @Table(name = "login_attempt")
 public class LoginAttempt {
@@ -21,6 +28,7 @@ public class LoginAttempt {
     private Instant attemptTime;
 
     protected LoginAttempt() {
+        // Required by JPA
     }
 
     public LoginAttempt(String ip, String username, boolean success, Instant attemptTime) {

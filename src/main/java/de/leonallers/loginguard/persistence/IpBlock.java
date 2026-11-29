@@ -8,6 +8,12 @@ import jakarta.persistence.Table;
 
 import java.time.Instant;
 
+/**
+ * A temporary block for a single IP.
+ * <p>
+ * A block is active until {@code blockedUntil}. It can only be changed through {@link #extendUntil(Instant)}.
+ */
+
 @Entity
 @Table(name = "ip_block")
 public class IpBlock {
@@ -20,6 +26,7 @@ public class IpBlock {
     private Instant blockedUntil;
 
     protected IpBlock() {
+        // Required by JPA
 
     }
 
@@ -45,8 +52,18 @@ public class IpBlock {
         return blockedUntil;
     }
 
+    /**
+     * Extends this block to the given end time.
+     * <p>
+     * A block is never shortened: if {@code newBlockedUntil} is not later than the current end, the block stays
+     * unchanged.
+     *
+     * @param newBlockedUntil the new end of the block
+     */
     public void extendUntil(Instant newBlockedUntil) {
-        blockedUntil = newBlockedUntil;
+        if (blockedUntil.isBefore(newBlockedUntil)) {
+            blockedUntil = newBlockedUntil;
+        }
     }
 
 }
