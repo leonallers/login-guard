@@ -1,6 +1,5 @@
 package de.leonallers.loginguard.service;
 
-import de.leonallers.loginguard.api.LoginIncidentService;
 import de.leonallers.loginguard.config.DetectionProperties;
 import de.leonallers.loginguard.persistence.LoginAttempt;
 import de.leonallers.loginguard.persistence.LoginAttemptRepository;
@@ -33,14 +32,17 @@ class LoginAttemptServiceTest {
     private LoginAttemptRepository loginAttemptRepository;
     @Mock
     private LoginIncidentService loginIncidentService;
+    @Mock
+    private IpBlockService ipBlockService;
     private LoginAttemptService service;
     private DetectionProperties properties;
 
     @BeforeEach
     void setUp() {
         Clock clock = Clock.fixed(now, ZoneOffset.UTC);
-        properties = new DetectionProperties(Duration.ofSeconds(60), 10, Duration.ofHours(24));
-        service = new LoginAttemptService(loginAttemptRepository, loginIncidentService, properties, clock);
+        properties = new DetectionProperties(Duration.ofSeconds(60), 10, Duration.ofHours(24), Duration.ofMinutes(15));
+        service = new LoginAttemptService(loginAttemptRepository, loginIncidentService, properties, ipBlockService,
+                clock);
     }
 
     @Test
@@ -108,6 +110,8 @@ class LoginAttemptServiceTest {
         assertThat(saved.getAttemptTime()).isEqualTo(now);
     }
 
+    /// testing usage of [LoginIncidentService]
+
     @Test
     @DisplayName("Records incident when threshold is reached")
     void atThreshold_recordsSuspiciousAttempt() {
@@ -134,4 +138,31 @@ class LoginAttemptServiceTest {
         verifyNoInteractions(loginIncidentService);
     }
 
+    /// testing usage of [IpBlockService]
+
+    @Test
+    @DisplayName("Blocks ip address when threshold is reached")
+    void atThreshold_blockIpAddress() {
+        String ip = "192.168.10.1";
+        when(loginAttemptRepository.countByIpAndSuccessFalseAndAttemptTimeAfter(ip,
+                now.minus(properties.window()))).thenReturn(10L);
+
+        service.registerAttempt(ip, "leon", false);
+
+        verify(ipBlockService).blockIp(ip);
+    }
+
+    @Test
+    @DisplayName("Does not block ip address below threshold")
+    void belowThreshold_doesNotBlockIpAddress() {
+        String ip = "192.168.10.1";
+        when(loginAttemptRepository.countByIpAndSuccessFalseAndAttemptTimeAfter(ip,
+                now.minus(properties.window()))).thenReturn(9L);
+
+        service.registerAttempt(ip, "leon", false);
+
+        verifyNoInteractions(ipBlockService);
+    }
+
 }
+

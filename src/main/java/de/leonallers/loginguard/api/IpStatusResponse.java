@@ -1,4 +1,4 @@
 package de.leonallers.loginguard.api;
 
-public record IpStatusResponse(String id, boolean blocked) {
+public record IpStatusResponse(String ip, boolean blocked) {
 }

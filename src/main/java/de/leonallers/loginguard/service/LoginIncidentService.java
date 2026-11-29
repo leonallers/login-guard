@@ -1,4 +1,4 @@
-package de.leonallers.loginguard.api;
+package de.leonallers.loginguard.service;
 
 import de.leonallers.loginguard.config.DetectionProperties;
 import de.leonallers.loginguard.persistence.LoginIncident;
@@ -30,15 +30,16 @@ public class LoginIncidentService {
 
     public void recordSuspiciousAttempt(String ip, int failedAttempts) {
         Instant currentTime = Instant.now(clock);
+        String ipAddress = IpAddresses.normalize(ip);
         Optional<LoginIncident> incidentOptional =
-                loginIncidentRepository.findFirstByIpAndLastAttemptAfterOrderByLastAttemptDesc(ip,
+                loginIncidentRepository.findFirstByIpAndLastAttemptAfterOrderByLastAttemptDesc(ipAddress,
                         currentTime.minus(detectionProperties.restTime()));
         LoginIncident incident;
         if (incidentOptional.isPresent()) {
             incident = incidentOptional.get();
             incident.recordFailedAttempt(currentTime);
         } else {
-            incident = new LoginIncident(ip, failedAttempts, currentTime, currentTime);
+            incident = new LoginIncident(ipAddress, failedAttempts, currentTime, currentTime);
         }
         loginIncidentRepository.save(incident);
     }

@@ -6,5 +6,5 @@ CREATE TABLE login_attempt (
     attempt_time timestamptz NOT NULL
 );
 
-CREATE INDEX attempts_per_window
+CREATE INDEX idx_login_attempt_ip_success_attempt_time
 ON login_attempt(ip, success, attempt_time); -- index: =, range: >,<

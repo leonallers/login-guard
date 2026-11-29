@@ -13,5 +13,6 @@ import java.time.Duration;
 @Validated
 public record DetectionProperties(@NotNull @DurationMin(seconds = 1) @DurationMax(hours = 24) Duration window,
                                   @NotNull @Positive int maxFailedAttempts,
-                                  @NotNull @DurationMin(seconds = 1) @DurationMax(hours = 24) Duration restTime) {
+                                  @NotNull @DurationMin(seconds = 1) @DurationMax(hours = 24) Duration restTime,
+                                  @NotNull @DurationMin(minutes = 1) @DurationMax(minutes = 15) Duration blockingTime) {
 }

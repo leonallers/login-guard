@@ -1,6 +1,5 @@
 package de.leonallers.loginguard.service;
 
-import de.leonallers.loginguard.api.LoginIncidentService;
 import de.leonallers.loginguard.config.DetectionProperties;
 import de.leonallers.loginguard.persistence.LoginIncident;
 import de.leonallers.loginguard.persistence.LoginIncidentRepository;
@@ -34,7 +33,7 @@ public class LoginIncidentServiceTest {
     @BeforeEach
     void setUp() {
         Clock clock = Clock.fixed(now, ZoneOffset.UTC);
-        properties = new DetectionProperties(Duration.ofSeconds(60), 10, Duration.ofHours(24));
+        properties = new DetectionProperties(Duration.ofSeconds(60), 10, Duration.ofHours(24), Duration.ofMinutes(15));
         service = new LoginIncidentService(loginIncidentRepository, properties, clock);
     }
 
