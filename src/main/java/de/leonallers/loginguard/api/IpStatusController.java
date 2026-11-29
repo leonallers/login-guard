@@ -1,6 +1,7 @@
 package de.leonallers.loginguard.api;
 
 import de.leonallers.loginguard.service.IpBlockService;
+import de.leonallers.loginguard.validation.ValidIp;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Size;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -18,9 +19,8 @@ public class IpStatusController {
         this.ipBlockService = ipBlockService;
     }
 
-    //todo: ip needs its own validator
     @GetMapping("/{ip}")
-    public IpStatusResponse getIpStatus(@PathVariable @NotBlank @Size(min = 7, max = 45) String ip) {
+    public IpStatusResponse getIpStatus(@PathVariable @NotBlank @ValidIp @Size(min = 7, max = 45) String ip) {
         return new IpStatusResponse(ip, ipBlockService.isIpBlocked(ip));
     }
 

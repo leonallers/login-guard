@@ -70,7 +70,6 @@ class LoginAttemptServiceTest {
         assertThat(blocked).isTrue();
     }
 
-    //todo: ip validator in or exclude style of ip (only 1.1.1.1 or also 1111)
     @ParameterizedTest
     @ValueSource(strings = { "1.1.", "192.168.10.1.1", "", "1111", "ABC" })
     @DisplayName("Throws XYZ exception for invalid ip")
