@@ -8,6 +8,12 @@ import org.springframework.stereotype.Service;
 import java.time.Clock;
 import java.time.Instant;
 
+/**
+ * Records reported login attempts and detects brute-force behavior.
+ * <p>
+ * An IP is considered suspicious once its failed attempts within the configured window reach the threshold. Suspicious
+ * IPs are recorded as an incident and blocked.
+ */
 @Service
 public class LoginAttemptService {
 
@@ -26,6 +32,21 @@ public class LoginAttemptService {
         this.clock = clock;
     }
 
+    /**
+     * Records a login attempt and checks whether the IP is now suspicious.
+     * <p>
+     * The attempt time is set server-side; client clocks are not trusted. Only failed attempts count towards the
+     * threshold, including the one recorded by this call. If the threshold is reached, an incident is recorded and the
+     * IP is blocked.
+     *
+     * @param ip       the IP address; normalized before use
+     * @param username the username used in the attempt
+     * @param success  whether the login attempt succeeded
+     *
+     * @return {@code true} if the IP is suspicious and has been blocked
+     *
+     * @throws IllegalArgumentException if {@code ip} is not a valid IP literal
+     */
     public boolean registerAttempt(String ip, String username, boolean success) {
         String ipAddress = IpAddresses.normalize(ip);
         Instant currentTime = Instant.now(clock);

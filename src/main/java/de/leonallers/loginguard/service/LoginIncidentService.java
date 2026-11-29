@@ -10,6 +10,12 @@ import java.time.Instant;
 import java.util.List;
 import java.util.Optional;
 
+/**
+ * Tracks login incidents, i.e. ongoing attacks from a single IP.
+ * <p>
+ * An incident is updated as long as suspicious attempts keep coming in. After a configurable rest period without
+ * suspicious activity, the next suspicious attempt starts a new incident.
+ */
 @Service
 public class LoginIncidentService {
 
@@ -28,6 +34,17 @@ public class LoginIncidentService {
         return loginIncidentRepository.findAll();
     }
 
+    /**
+     * Records a suspicious attempt for the given IP.
+     * <p>
+     * If the IP has an incident whose last attempt lies within the rest period, that incident is updated. Otherwise, a
+     * new incident is created, starting with the number of failed attempts already counted.
+     *
+     * @param ip             the IP address; normalized before use
+     * @param failedAttempts failed attempts counted within the detection window
+     *
+     * @throws IllegalArgumentException if {@code ip} is not a valid IP literal
+     */
     public void recordSuspiciousAttempt(String ip, int failedAttempts) {
         Instant currentTime = Instant.now(clock);
         String ipAddress = IpAddresses.normalize(ip);

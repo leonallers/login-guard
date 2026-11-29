@@ -2,10 +2,15 @@ package de.leonallers.loginguard.service;
 
 import java.net.InetAddress;
 
+/**
+ * Utility methods for parsing and normalizing IP addresses.
+ * <p>
+ * All services use these methods so that IPs are parsed and compared consistently in one place.
+ */
 public final class IpAddresses {
 
     private IpAddresses() {
-
+        // Utility class, not meant to be instantiated
     }
 
     /**

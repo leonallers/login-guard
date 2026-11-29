@@ -9,6 +9,12 @@ import java.time.Clock;
 import java.time.Instant;
 import java.util.Optional;
 
+/**
+ * Manages temporary IP blocks.
+ * <p>
+ * Suspicious IPs are blocked for a configurable duration. Further suspicious attempts during an active block extend it
+ * instead of creating a new one.
+ */
 @Service
 public class IpBlockService {
 
@@ -22,10 +28,31 @@ public class IpBlockService {
         this.clock = clock;
     }
 
+    /**
+     * Returns whether the given IP is currently blocked.
+     * <p>
+     * An IP counts as blocked as long as it has a block that has not expired yet. Used by the pre-login check.
+     *
+     * @param ip the IP address; normalized before use
+     *
+     * @return {@code true} if the IP is blocked, otherwise {@code false}
+     *
+     * @throws IllegalArgumentException if {@code ip} is not a valid IP literal
+     */
     public boolean isIpBlocked(String ip) {
         return ipBlockRepository.existsByIpAndBlockedUntilAfter(IpAddresses.normalize(ip), clock.instant());
     }
 
+    /**
+     * Blocks the given IP for the configured blocking time.
+     * <p>
+     * If the IP already has an active block, that block is extended so that it ends one blocking time from now.
+     * Otherwise, a new block is created.
+     *
+     * @param ip the IP address; normalized before use
+     *
+     * @throws IllegalArgumentException if {@code ip} is not a valid IP literal
+     */
     public void blockIp(String ip) {
         Instant now = clock.instant();
         String ipAddress = IpAddresses.normalize(ip);
