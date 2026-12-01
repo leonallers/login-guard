@@ -1,5 +1,6 @@
 package de.leonallers.loginguard.service;
 
+import de.leonallers.loginguard.config.CleanupProperties;
 import de.leonallers.loginguard.config.DetectionProperties;
 import de.leonallers.loginguard.persistence.LoginAttempt;
 import de.leonallers.loginguard.persistence.LoginAttemptRepository;
@@ -35,14 +36,17 @@ class LoginAttemptServiceTest {
     @Mock
     private IpBlockService ipBlockService;
     private LoginAttemptService service;
-    private DetectionProperties properties;
+    private DetectionProperties detectionProperties;
+    private CleanupProperties cleanupProperties;
 
     @BeforeEach
     void setUp() {
         Clock clock = Clock.fixed(now, ZoneOffset.UTC);
-        properties = new DetectionProperties(Duration.ofSeconds(60), 10, Duration.ofHours(24), Duration.ofMinutes(15));
-        service = new LoginAttemptService(loginAttemptRepository, loginIncidentService, properties, ipBlockService,
-                clock);
+        detectionProperties =
+                new DetectionProperties(Duration.ofSeconds(60), 10, Duration.ofHours(24), Duration.ofMinutes(15));
+        cleanupProperties = new CleanupProperties(Duration.ofDays(7), Duration.ofDays(90));
+        service = new LoginAttemptService(loginAttemptRepository, loginIncidentService, detectionProperties,
+                cleanupProperties, ipBlockService, clock);
     }
 
     @Test
@@ -51,7 +55,7 @@ class LoginAttemptServiceTest {
         String ip = "192.168.1.10";
         // Arrange
         when(loginAttemptRepository.countByIpAndSuccessFalseAndAttemptTimeAfter(ip,
-                now.minus(properties.window()))).thenReturn(9L);
+                now.minus(detectionProperties.window()))).thenReturn(9L);
         // Act
         boolean blocked = service.registerAttempt(ip, "leon", false);
         // Assert
@@ -63,7 +67,7 @@ class LoginAttemptServiceTest {
     void atThreshold_returnsTrue() {
         String ip = "1.1.1.1";
         when(loginAttemptRepository.countByIpAndSuccessFalseAndAttemptTimeAfter(ip,
-                now.minus(properties.window()))).thenReturn(10L);
+                now.minus(detectionProperties.window()))).thenReturn(10L);
 
         boolean blocked = service.registerAttempt(ip, "leon", false);
 
@@ -88,7 +92,7 @@ class LoginAttemptServiceTest {
         service.registerAttempt(shortForm, "leon", false);
 
         verify(loginAttemptRepository).countByIpAndSuccessFalseAndAttemptTimeAfter(normalized,
-                now.minus(properties.window()));
+                now.minus(detectionProperties.window()));
     }
 
     @Test
@@ -109,6 +113,17 @@ class LoginAttemptServiceTest {
         assertThat(saved.getAttemptTime()).isEqualTo(now);
     }
 
+    @Test
+    @DisplayName("Deletes attempts older than the retention period")
+    void deleteExpiredAttempts_usesRetentionCutoff() {
+        Instant cutoff = now.minus(cleanupProperties.attemptRetention());
+        when(loginAttemptRepository.deleteOlderThan(cutoff)).thenReturn(5);
+
+        int deleted = service.deleteExpiredAttempts();
+
+        assertThat(deleted).isEqualTo(5);
+    }
+
     /// testing usage of [LoginIncidentService]
 
     @Test
@@ -117,7 +132,7 @@ class LoginAttemptServiceTest {
         String ip = "192.168.10.1";
 
         when(loginAttemptRepository.countByIpAndSuccessFalseAndAttemptTimeAfter(ip,
-                now.minus(properties.window()))).thenReturn(10L);
+                now.minus(detectionProperties.window()))).thenReturn(10L);
 
         service.registerAttempt(ip, "leon", false);
 
@@ -130,7 +145,7 @@ class LoginAttemptServiceTest {
         String ip = "192.168.1.10";
 
         when(loginAttemptRepository.countByIpAndSuccessFalseAndAttemptTimeAfter(ip,
-                now.minus(properties.window()))).thenReturn(2L);
+                now.minus(detectionProperties.window()))).thenReturn(2L);
 
         service.registerAttempt(ip, "leon", false);
 
@@ -144,7 +159,7 @@ class LoginAttemptServiceTest {
     void atThreshold_blockIpAddress() {
         String ip = "192.168.10.1";
         when(loginAttemptRepository.countByIpAndSuccessFalseAndAttemptTimeAfter(ip,
-                now.minus(properties.window()))).thenReturn(10L);
+                now.minus(detectionProperties.window()))).thenReturn(10L);
 
         service.registerAttempt(ip, "leon", false);
 
@@ -156,12 +171,25 @@ class LoginAttemptServiceTest {
     void belowThreshold_doesNotBlockIpAddress() {
         String ip = "192.168.10.1";
         when(loginAttemptRepository.countByIpAndSuccessFalseAndAttemptTimeAfter(ip,
-                now.minus(properties.window()))).thenReturn(9L);
+                now.minus(detectionProperties.window()))).thenReturn(9L);
 
         service.registerAttempt(ip, "leon", false);
 
         verifyNoInteractions(ipBlockService);
     }
 
-}
+    /// testing construction of [CleanupProperties]
 
+    @Test
+    @DisplayName("Throws IllegalArgumentException to attempt retention before duration window")
+    void attemptRetentionEndsBeforeDurationWindow_throwsIllegalArgumentException() {
+        Clock clock = Clock.fixed(now, ZoneOffset.UTC);
+        DetectionProperties detectionProperties1 =
+                new DetectionProperties(Duration.ofSeconds(60), 10, Duration.ofHours(24), Duration.ofMinutes(15));
+        CleanupProperties cleanupProperties1 = new CleanupProperties(Duration.ofSeconds(7), Duration.ofDays(90));
+        assertThatThrownBy(
+                () -> new LoginAttemptService(loginAttemptRepository, loginIncidentService, detectionProperties1,
+                        cleanupProperties1, ipBlockService, clock)).isInstanceOf(IllegalArgumentException.class);
+    }
+
+}

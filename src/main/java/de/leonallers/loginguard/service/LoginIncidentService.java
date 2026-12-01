@@ -1,9 +1,11 @@
 package de.leonallers.loginguard.service;
 
+import de.leonallers.loginguard.config.CleanupProperties;
 import de.leonallers.loginguard.config.DetectionProperties;
 import de.leonallers.loginguard.persistence.LoginIncident;
 import de.leonallers.loginguard.persistence.LoginIncidentRepository;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 import java.time.Clock;
 import java.time.Instant;
@@ -21,12 +23,18 @@ public class LoginIncidentService {
 
     private final LoginIncidentRepository loginIncidentRepository;
     private final DetectionProperties detectionProperties;
+    private final CleanupProperties cleanupProperties;
     private final Clock clock;
 
     public LoginIncidentService(LoginIncidentRepository loginIncidentRepository,
-            DetectionProperties detectionProperties, Clock clock) {
+            DetectionProperties detectionProperties, CleanupProperties cleanupProperties, Clock clock)
+            throws IllegalArgumentException {
+        if (cleanupProperties.incidentRetention().compareTo(detectionProperties.restTime()) < 0) {
+            throw new IllegalArgumentException("incident retention must not be shorter than the rest time");
+        }
         this.loginIncidentRepository = loginIncidentRepository;
         this.detectionProperties = detectionProperties;
+        this.cleanupProperties = cleanupProperties;
         this.clock = clock;
     }
 
@@ -59,6 +67,11 @@ public class LoginIncidentService {
             incident = new LoginIncident(ipAddress, failedAttempts, currentTime, currentTime);
         }
         loginIncidentRepository.save(incident);
+    }
+
+    @Transactional
+    public int deleteExpiredIncidents() {
+        return loginIncidentRepository.deleteOlderThan(clock.instant().minus(cleanupProperties.incidentRetention()));
     }
 
 }

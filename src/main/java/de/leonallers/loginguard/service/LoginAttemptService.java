@@ -1,9 +1,11 @@
 package de.leonallers.loginguard.service;
 
+import de.leonallers.loginguard.config.CleanupProperties;
 import de.leonallers.loginguard.config.DetectionProperties;
 import de.leonallers.loginguard.persistence.LoginAttempt;
 import de.leonallers.loginguard.persistence.LoginAttemptRepository;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 import java.time.Clock;
 import java.time.Instant;
@@ -20,14 +22,20 @@ public class LoginAttemptService {
     private final LoginAttemptRepository loginAttemptRepository;
     private final LoginIncidentService loginIncidentService;
     private final DetectionProperties detectionProperties;
+    private final CleanupProperties cleanupProperties;
     private final IpBlockService ipBlockService;
     private final Clock clock;
 
     public LoginAttemptService(LoginAttemptRepository loginAttemptRepository, LoginIncidentService loginIncidentService,
-            DetectionProperties detectionProperties, IpBlockService ipBlockService, Clock clock) {
+            DetectionProperties detectionProperties, CleanupProperties cleanupProperties, IpBlockService ipBlockService,
+            Clock clock) throws IllegalArgumentException {
         this.loginAttemptRepository = loginAttemptRepository;
         this.loginIncidentService = loginIncidentService;
         this.detectionProperties = detectionProperties;
+        this.cleanupProperties = cleanupProperties;
+        if (this.cleanupProperties.attemptRetention().compareTo(this.detectionProperties.window()) < 0) {
+            throw new IllegalArgumentException("attempt retention must not be shorter than the detection window");
+        }
         this.ipBlockService = ipBlockService;
         this.clock = clock;
     }
@@ -60,6 +68,11 @@ public class LoginAttemptService {
             ipBlockService.blockIp(ipAddress);
         }
         return suspicious;
+    }
+
+    @Transactional
+    public int deleteExpiredAttempts() {
+        return loginAttemptRepository.deleteOlderThan(clock.instant().minus(cleanupProperties.attemptRetention()));
     }
 
 }

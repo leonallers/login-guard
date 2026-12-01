@@ -4,6 +4,7 @@ import de.leonallers.loginguard.config.DetectionProperties;
 import de.leonallers.loginguard.persistence.IpBlock;
 import de.leonallers.loginguard.persistence.IpBlockRepository;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 import java.time.Clock;
 import java.time.Instant;
@@ -67,6 +68,11 @@ public class IpBlockService {
             block = new IpBlock(ipAddress, now, newBlockedUntil);
         }
         ipBlockRepository.save(block);
+    }
+
+    @Transactional
+    public int deleteExpiredBlocks() {
+        return ipBlockRepository.deleteExpiredBefore(clock.instant());
     }
 
 }

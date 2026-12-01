@@ -27,7 +27,6 @@ public class IpBlock {
 
     protected IpBlock() {
         // Required by JPA
-
     }
 
     public IpBlock(String ip, Instant blockedSince, Instant blockedUntil) {

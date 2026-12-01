@@ -1,6 +1,9 @@
 package de.leonallers.loginguard.persistence;
 
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Modifying;
+import org.springframework.data.jpa.repository.Query;
+import org.springframework.data.repository.query.Param;
 
 import java.time.Instant;
 import java.util.Optional;
@@ -20,5 +23,9 @@ public interface IpBlockRepository extends JpaRepository<IpBlock, Long> {
     Optional<IpBlock> findFirstByIpAndBlockedUntilAfterOrderByBlockedUntilDesc(String ip, Instant now);
 
     boolean existsByIpAndBlockedUntilAfter(String ip, Instant now);
+
+    @Modifying
+    @Query("DELETE FROM IpBlock b WHERE b.blockedUntil < :cutoff")
+    int deleteExpiredBefore(@Param("cutoff") Instant cutoff);
 
 }

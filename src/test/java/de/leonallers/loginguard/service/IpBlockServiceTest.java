@@ -104,4 +104,15 @@ public class IpBlockServiceTest {
         verify(ipBlockRepository).existsByIpAndBlockedUntilAfter(ipNormalized, now);
     }
 
+
+    @Test
+    @DisplayName("Deletes block older than the retention period")
+    void deleteExpiredAttempts_usesRetentionCutoff() {
+        when(ipBlockRepository.deleteExpiredBefore(now)).thenReturn(3);
+
+        int deleted = service.deleteExpiredBlocks();
+
+        assertThat(deleted).isEqualTo(3);
+    }
+
 }
