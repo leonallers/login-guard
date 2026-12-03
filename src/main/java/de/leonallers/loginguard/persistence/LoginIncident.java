@@ -27,6 +27,7 @@ public class LoginIncident {
     private Instant lastAttempt;
 
     protected LoginIncident() {
+        // Required by JPA
     }
 
     public LoginIncident(String ip, int failedAttempts, Instant firstAttempt, Instant lastAttempt) {

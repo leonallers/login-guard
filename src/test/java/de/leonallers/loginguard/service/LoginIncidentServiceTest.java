@@ -92,7 +92,7 @@ public class LoginIncidentServiceTest {
         assertThat(deleted).isEqualTo(5);
     }
 
-    /// testing construction of [CleanupProperties]
+    // --- testing construction of [CleanupProperties] ---
 
     @Test
     @DisplayName("Rejects incident retention shorter than rest time")

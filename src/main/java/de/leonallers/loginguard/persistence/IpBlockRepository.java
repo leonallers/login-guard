@@ -19,7 +19,6 @@ public interface IpBlockRepository extends JpaRepository<IpBlock, Long> {
      * Normally there is at most one; {@code findFirst ... OrderBy ... Desc} keeps this robust if concurrent requests
      * ever create two.
      */
-
     Optional<IpBlock> findFirstByIpAndBlockedUntilAfterOrderByBlockedUntilDesc(String ip, Instant now);
 
     boolean existsByIpAndBlockedUntilAfter(String ip, Instant now);

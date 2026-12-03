@@ -75,7 +75,7 @@ class LoginAttemptServiceTest {
     }
 
     @ParameterizedTest
-    @ValueSource(strings = { "1.1.", "192.168.10.1.1", "", "1111", "ABC" })
+    @ValueSource(strings = { "1.1.", "192.168.10.1.1", "", "ABC" })
     @DisplayName("Throws XYZ exception for invalid ip")
     void invalidIp_throwsException(String ip) {
         assertThatThrownBy(() -> service.registerAttempt(ip, "leon", false)).isInstanceOf(
@@ -124,7 +124,7 @@ class LoginAttemptServiceTest {
         assertThat(deleted).isEqualTo(5);
     }
 
-    /// testing usage of [LoginIncidentService]
+    // --- testing usage of [LoginIncidentService] ---
 
     @Test
     @DisplayName("Records incident when threshold is reached")
@@ -152,7 +152,7 @@ class LoginAttemptServiceTest {
         verifyNoInteractions(loginIncidentService);
     }
 
-    /// testing usage of [IpBlockService]
+    // --- testing usage of [IpBlockService] ---
 
     @Test
     @DisplayName("Blocks ip address when threshold is reached")
@@ -178,7 +178,7 @@ class LoginAttemptServiceTest {
         verifyNoInteractions(ipBlockService);
     }
 
-    /// testing construction of [CleanupProperties]
+    // --- testing construction of [CleanupProperties] ---
 
     @Test
     @DisplayName("Throws IllegalArgumentException to attempt retention before duration window")

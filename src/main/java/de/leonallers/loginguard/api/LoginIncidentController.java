@@ -27,4 +27,5 @@ public class LoginIncidentController {
     public List<LoginIncidentResponse> getAllIncidents() {
         return loginIncidentService.getAllIncidents().stream().map(LoginIncidentResponse::from).toList();
     }
+
 }

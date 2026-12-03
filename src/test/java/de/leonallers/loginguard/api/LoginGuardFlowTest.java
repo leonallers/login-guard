@@ -20,8 +20,12 @@ import org.springframework.test.web.servlet.MockMvc;
 import java.time.Duration;
 import java.time.Instant;
 
+import static org.hamcrest.Matchers.containsString;
+import static org.hamcrest.Matchers.hasItem;
+import static org.hamcrest.Matchers.not;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
@@ -60,7 +64,7 @@ public class LoginGuardFlowTest {
     void reportAttempt_invalidIp_returnsBadRequest() throws Exception {
         mockMvc.perform(post("/api/login-attempts").contentType(MediaType.APPLICATION_JSON).content("""
                 {"ip": "ABC", "username": "leon", "success": false}
-                """)).andExpect(status().isBadRequest());
+                """)).andExpect(status().isBadRequest()).andExpect(jsonPath("$.errors[0].field").value("ip"));
     }
 
     @Test
@@ -110,6 +114,39 @@ public class LoginGuardFlowTest {
         mockMvc.perform(get("/api/ip-status/{ip}", ip)).andExpect(jsonPath("$.blocked").value(false));
     }
 
+    // --- testing [ApiExceptionHandler] ---
+
+    @Test
+    @DisplayName("Reports a missing success field as a field error")
+    void reportAttempt_missingSuccess_returnsFieldError() throws Exception {
+        mockMvc.perform(post("/api/login-attempts").contentType(MediaType.APPLICATION_JSON).content("""
+                        {"ip": "192.168.1.1", "username": "leon"}""")).andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.errors[0].field").value("success"));
+    }
+
+    @Test
+    @DisplayName("Rejects a boolean sent as string")
+    void reportAttempt_successAsString_returnsMalformedBody() throws Exception {
+        mockMvc.perform(post("/api/login-attempts").contentType(MediaType.APPLICATION_JSON).content("""
+                        {"ip": "192.168.1.1", "username": "leon", "success": "false"}""")).andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.detail").value("Malformed request body"));
+    }
+
+    @Test
+    @DisplayName("Reports an invalid IP in the path as a field error")
+    void ipStatus_invalidIp_returnsFieldError() throws Exception {
+        mockMvc.perform(get("/api/ip-status/uiz1231oi23h")).andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.errors[*].field").value(hasItem("ip")));
+    }
+
+    @Test
+    @DisplayName("Does not reveal internal class names for malformed JSON")
+    void reportAttempt_malformedJson_hidesInternals() throws Exception {
+        mockMvc.perform(post("/api/login-attempts").contentType(MediaType.APPLICATION_JSON).content("""
+                        {"ip": , "username": "leon", "success": "false"}""")).andExpect(status().isBadRequest())
+                .andExpect(content().string(not(containsString("de.leonallers"))));
+    }
+
     @TestConfiguration
     static class TestClockConfig {
         @Bean
@@ -120,3 +157,4 @@ public class LoginGuardFlowTest {
     }
 
 }
+
